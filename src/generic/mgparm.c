@@ -145,6 +145,8 @@ VPUBLIC Vrc_Codes MGparm_ctor2(MGparm *thee, MGparm_CalcType type) {
     thee->setnlev = 1;
     thee->etol = 1.0e-6;
     thee->setetol = 0;
+    thee->mgprol = MGPROL_DEFAULT;
+    thee->setmgprol = 0;
     thee->setgrid = 0;
     thee->setglen = 0;
     thee->setgcent = 0;
@@ -359,6 +361,8 @@ VPUBLIC void MGparm_copy(MGparm *thee, MGparm *parm) {
     thee->setnlev = parm->setnlev;
     thee->etol = parm->etol;
     thee->setetol = parm->setetol;
+    thee->mgprol = parm->mgprol;
+    thee->setmgprol = parm->setmgprol;
     for (i=0; i<3; i++) thee->grid[i] = parm->grid[i];
     thee->setgrid = parm->setgrid;
     for (i=0; i<3; i++) thee->glen[i] = parm->glen[i];
@@ -527,6 +531,27 @@ keyword!\n", tok);
         return VRC_WARNING;
     } else thee->etol = tf;
     thee->setetol = 1;
+    return VRC_SUCCESS;
+
+    VERROR1:
+        Vnm_print(2, "parseMG:  ran out of tokens!\n");
+        return VRC_WARNING;
+}
+
+VPRIVATE Vrc_Codes MGparm_parseMGPROL(MGparm *thee, Vio *sock) {
+
+    char tok[VMAX_BUFSIZE];
+
+    VJMPERR1(Vio_scanf(sock, "%s", tok) == 1);
+    if (Vstring_strcasecmp(tok, "trilinear") == 0) {
+        thee->mgprol = MGPROL_TRILINEAR;
+    } else if (Vstring_strcasecmp(tok, "operator") == 0) {
+        thee->mgprol = MGPROL_OPERATOR;
+    } else {
+        Vnm_print(2, "parseMG:  mgprol must be 'trilinear' or 'operator' (got '%s')!\n", tok);
+        return VRC_WARNING;
+    }
+    thee->setmgprol = 1;
     return VRC_SUCCESS;
 
     VERROR1:
@@ -939,6 +964,8 @@ VPUBLIC Vrc_Codes MGparm_parseToken(MGparm *thee, char tok[VMAX_BUFSIZE],
         return MGparm_parseNLEV(thee, sock);
     } else if (Vstring_strcasecmp(tok, "etol") == 0) {
         return MGparm_parseETOL(thee, sock);
+    } else if (Vstring_strcasecmp(tok, "mgprol") == 0) {
+        return MGparm_parseMGPROL(thee, sock);
     } else if (Vstring_strcasecmp(tok, "grid") == 0) {
         return MGparm_parseGRID(thee, sock);
     } else if (Vstring_strcasecmp(tok, "glen") == 0) {
