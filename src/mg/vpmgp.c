@@ -139,7 +139,7 @@ value: %g \n", thee->errtol);
     thee->mgkey = 0;
     thee->nu1 = 2;
     thee->nu2 = 2;
-    thee->mgprol = 0;
+    thee->mgprol = 1;
     thee->mgdisc = 0;
     thee->omegal = 19.4e-1;
     thee->omegan = 9.0e-1;
