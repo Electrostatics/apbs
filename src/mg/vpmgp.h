@@ -163,7 +163,7 @@ struct sVpmgp {
                   * \li   2: SOR
                   * \li   3: richardson
                   * \li   4: cghs */
-    int mgprol;  /**< Prolongation method [default = 0]
+    int mgprol;  /**< Prolongation method [default = 1]
                   * \li   0: trilinear
                   * \li   1: operator-based
                   * \li   2: mod. operator-based */
