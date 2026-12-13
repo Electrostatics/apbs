@@ -731,6 +731,8 @@ VPUBLIC void VbuildP_op27(int *nxf, int *nyf, int *nzf,
     MAT2(ac, *nxf * *nyf * *nzf, 1);
     MAT2(pc, *nxc * *nyc * *nzc, 1);
 
+    WARN_UNTESTED;
+
     VbuildPb_op27(nxf, nyf, nzf,
             nxc, nyc, nzc,
             ipc, rpc,
@@ -818,6 +820,8 @@ VPUBLIC void VbuildPb_op27(int *nxf, int *nyf, int *nzf,
       MAT3(dPNW, *nxc, *nyc, *nzc);
       MAT3(dPSE, *nxc, *nyc, *nzc);
       MAT3(dPSW, *nxc, *nyc, *nzc);
+
+      WARN_UNTESTED;
 
       // Interpolation Stencil
       won     = 1.0;
