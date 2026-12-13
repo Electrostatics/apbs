@@ -238,6 +238,24 @@ enum eVbcfl {
 typedef enum eVbcfl Vbcfl;
 
 /**
+ *  @ingroup  Vhal
+ *  @brief   Multigrid prolongation operators
+ */
+enum eMgprol {
+    MGPROL_TRILINEAR=0,  /**< Trilinear interpolation with fixed geometric
+                          *   weights */
+    MGPROL_OPERATOR=1,   /**< Operator-based prolongation: interpolation
+                          *   weights derived from the discretized operator */
+    MGPROL_DEFAULT=MGPROL_TRILINEAR /**< Alias for the default value */
+};
+
+/**
+ *  @brief  Declare Mgprol type
+ *  @ingroup  Vhal
+ */
+typedef enum eMgprol Mgprol;
+
+/**
  *  @ingroup Vhal
  *  @author  Nathan Baker
  *  @brief   Types of charge discretization methods

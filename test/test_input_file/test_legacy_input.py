@@ -117,6 +117,23 @@ class TestApbsLegacyInput:
         assert "pqr" in config["READ"][0]["mol"]
         assert len(config["READ"][0]["mol"]["pqr"]) == 3
 
+    @pytest.mark.parametrize("value", ["operator", "trilinear", "TRILINEAR"])
+    def test_mgprol(self, value):
+        """The mg-auto mgprol keyword accepts both prolongation operators"""
+        sample = get_sample().replace(
+            "    mg-auto\n", f"    mg-auto\n    mgprol {value}\n", 1
+        )
+        config = ApbsLegacyInput().loads(sample)
+        assert "mgprol" in str(config["ELEC"][0])
+
+    def test_mgprol_invalid(self):
+        """An unknown mgprol value is a syntax error"""
+        sample = get_sample().replace(
+            "    mg-auto\n", "    mg-auto\n    mgprol cubic\n", 1
+        )
+        with pytest.raises(ParseSyntaxException):
+            ApbsLegacyInput().loads(sample)
+
     @pytest.mark.xfail(
         raises=ParseSyntaxException,
         reason="This should fail because of typo in data",

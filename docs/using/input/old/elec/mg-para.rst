@@ -30,6 +30,7 @@ Use ``async`` to evaluate a single partition per invocation, or prefer :ref:`mga
    chgm
    dime
    etol
+   mgprol
    fgcent
    fglen
    ion

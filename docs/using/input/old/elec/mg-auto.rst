@@ -45,6 +45,7 @@ The following keywords are present in mg-auto ELEC blocks; all keywords are requ
    chgm
    dime
    etol
+   mgprol
    fgcent
    fglen
    ion
