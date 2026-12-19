@@ -17,6 +17,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 APBS = None
 EXAMPLE = "apbs-smol-auto"
+EXAMPLE_ENERGY_TRILINEAR = -229.0124252387
 
 
 @unittest.skipIf(APBS is None and __name__ != "__main__",
@@ -50,7 +51,7 @@ class MgprolKeywordTests(unittest.TestCase):
         self.assertEqual(set(labels), {expected_label}, stdout)
         energies = [
             float(value) for value in re.findall(
-                r"Global net ELEC energy\s*=\s*([+-]?\d+\.\d+E[+-]\d+)",
+                r"Global net ELEC energy\s*=\s*(\S+)",
                 stdout,
             )
         ]
@@ -64,17 +65,11 @@ class MgprolKeywordTests(unittest.TestCase):
         # The default is the trilinear prolongation: the default run is
         # bitwise identical to an explicit "mgprol trilinear".
         self.assertEqual(default, trilinear)
+        self.assertAlmostEqual(trilinear, EXAMPLE_ENERGY_TRILINEAR, places=6)
 
-    def test_operator_keyword_is_reported(self):
-        # "mgprol operator" is accepted and reported in the calculation
-        # summary. The operator-based prolongation itself yields NaN
-        # solutions on this branch until the VbuildPb_op7 loop-bounds fix
-        # is merged, so no energy is compared here.
-        returncode, stdout, stderr = self.run_born("mgprol operator")
-        self.assertEqual(returncode, 0, stdout + stderr)
-        labels = re.findall(r"Multigrid prolongation: (\w+)", stdout)
-        self.assertTrue(labels, stdout)
-        self.assertEqual(set(labels), {"operator"}, stdout)
+    def test_operator_matches_trilinear(self):
+        energy = self.solve("mgprol operator", "operator")
+        self.assertAlmostEqual(energy, EXAMPLE_ENERGY_TRILINEAR, places=3)
 
     def test_invalid_value_is_rejected(self):
         returncode, stdout, stderr = self.run_born("mgprol cubic")
