@@ -2273,6 +2273,8 @@ VPUBLIC int writedataFlat(
         fprintf(file, "    mol %d\n", pbeparm->molid);
         fprintf(file, "    dime %d %d %d\n", mgparm->dime[0], mgparm->dime[1],
                 mgparm->dime[2]);
+        fprintf(file, "    mgprol %s\n",
+                (mgparm->mgprol == MGPROL_TRILINEAR) ? "trilinear" : "operator");
 
         switch (pbeparm->pbetype)
         {
