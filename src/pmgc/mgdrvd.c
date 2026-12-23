@@ -214,7 +214,7 @@ VPUBLIC void Vmgdriv2(int *iparm, double *rparm,
     int ierror    = 0;
     int nlev_real = 0;
     int ibound    = 0;
-    int mgprol    = 0;
+    int mgprol    = MGPROL_DEFAULT;
     int mgcoar    = 0;
     int mgsolv    = 0;
     int mgdisc    = 0;
