@@ -365,7 +365,7 @@ jobs:
           echo "PATH_TO_PACKAGE=build/unzip/" >> $GITHUB_ENV
           echo "cpack-out-${{ matrix.platform }}-zip=${ZIP_CPACK_FILE}" >> "$GITHUB_OUTPUT"
           echo "ZIP CPack file: $ZIP_CPACK_FILE"
-          unzip -l ${ZIP_CPACK_FILE}
+          7z l "$ZIP_CPACK_FILE"
         shell: bash
 
       - name: Upload ZIP package to the action
@@ -450,10 +450,16 @@ jobs:
 
       - name: Run zipped examples
         if: endsWith(matrix.cpack, 'zip')
+        env:
+          PACKAGE_FILE: ${{ matrix.package_file }}
         run: |
-          unzip ${{ matrix.package_file }}
-          APBS_DIR=${RUNNER_WORKSPACE}/apbs/$(basename -- "$(ls ${{ matrix.package_file }})" .zip)
-          cd ${APBS_DIR}/share/apbs/examples
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z x "$PACKAGE_FILE"
+          else
+            unzip "$PACKAGE_FILE"
+          fi
+          APBS_DIR="${RUNNER_WORKSPACE}/apbs/${PACKAGE_FILE%.zip}"
+          cd "$APBS_DIR/share/apbs/examples"
           ./run_selected_examples.sh
         shell: bash
 

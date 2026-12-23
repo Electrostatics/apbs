@@ -220,8 +220,6 @@ VPUBLIC void VbuildP_op7(int *nxf, int *nyf, int *nzf,
     MAT2(ac, *nxf * *nyf * *nzf, 1);
     MAT2(pc, *nxc * *nyc * *nzc, 1);
 
-    WARN_UNTESTED;
-
     VbuildPb_op7(nxf, nyf, nzf,
             nxc, nyc, nzc,
             ipc, rpc,
@@ -295,8 +293,6 @@ VPUBLIC void VbuildPb_op7(int *nxf, int *nyf, int *nzf,
     MAT3(dPSE, *nxc, *nyc, *nzc);
     MAT3(dPSW, *nxc, *nyc, *nzc);
 
-    WARN_UNTESTED;
-
     // interpolation stencil ***
     won     =  1.0;
     half    =  1.0 /  2.0;
@@ -307,13 +303,13 @@ VPUBLIC void VbuildPb_op7(int *nxf, int *nyf, int *nzf,
 
     oPC[0] = 0.0;
 
-    for (kk = 2; kk < *nzc - 1; kk++) {
+    for (kk = 2; kk < *nzc; kk++) {
         k = 2 * kk - 1;
 
-        for (jj = 2; jj < *nyc - 1; jj++) {
+        for (jj = 2; jj < *nyc; jj++) {
             j = 2 * jj - 1;
 
-            for (ii = 2; ii < *nxc - 1; ii++) {
+            for (ii = 2; ii < *nxc; ii++) {
                 i = 2 * ii - 1;
 
                 // index computations ***
