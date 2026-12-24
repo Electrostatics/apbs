@@ -329,8 +329,13 @@ jobs:
         run: |
           cd build
           export PATH=$(pwd)/bin:/c/vcpkg/installed/x86-windows/bin:$PATH
-          if [ "${ENABLE_OPENMP}" = "ON" ]; then export OMP_NUM_THREADS=4; fi
-          ctest -C ${RELEASE_TYPE} -VV --output-on-failure 
+          jobs=1
+          if [[ "$ENABLE_OPENMP" == ON ]]; then
+            export OMP_NUM_THREADS=4
+          elif [[ "$RUNNER_OS" == Linux || "$RUNNER_OS" == Windows ]]; then
+            jobs=2
+          fi
+          ctest -C "${RELEASE_TYPE}" --parallel "$jobs" -VV --output-on-failure
         shell: bash
 
       - name: Create package for Mac and Linux

@@ -51,8 +51,12 @@ maps do not overwrite each other:
   absolute tolerance. This checks mesh-read equivalence for this cube,
   not general adaptive-mesh convergence or arbitrary OpenDX formats.
 
-The older group harness still needs that executable on `PATH` or supplied via
-`apbs_tester.py -e /absolute/path/to/apbs`.
+CTest also passes the exact APBS executable to the group harness.
+When running the harness directly, put the executable on `PATH` or supply it via `apbs_tester.py -e /absolute/path/to/apbs`.
+
+For non-OpenMP builds, run `ctest --test-dir <build> --parallel 2 --output-on-failure` to run independent tests concurrently.
+Each example group writes its own log under `<build>/tests`, and each native C test runs in a separate working directory so fixed names such as `io.mc` do not collide.
+CI uses two CTest workers on Linux and Windows for non-OpenMP builds, and one on macOS and for OpenMP builds.
 
 The independently registered `atom_potentials_test` also receives the exact
 built executable. It checks multigrid atom-potential output for molecules
