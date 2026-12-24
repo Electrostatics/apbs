@@ -7,14 +7,22 @@ on:
     tags: ['*']
   pull_request:
 
+  schedule:
+    - cron: '23 8 * * 1'
+
   workflow_dispatch:
+    inputs:
+      fast:
+        description: Run the fast build and test matrix without creating release packages
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: build-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ inputs.fast && 'fast' || 'default' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
 env:
   CMAKE_POLICY_VERSION_MINIMUM: "3.5"
@@ -38,6 +46,41 @@ env:
   PATH_TO_PACKAGE: ""
 
 jobs:
+
+  plan:
+    name: Select build matrix
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      full: ${{ steps.matrix.outputs.full }}
+    steps:
+      - name: Select platforms
+        id: matrix
+        env:
+          FAST_CI: ${{ (github.event_name == 'workflow_dispatch' && inputs.fast) || (vars.APBS_FAST_CI == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
+        run: |
+          full=true
+          if [[ "$FAST_CI" == true ]]; then
+            full=false
+          fi
+          matrix=$(jq -c --argjson full "$full" '
+            {include: map(select($full or (.["full-only"] | not))
+              | del(.["full-only"])
+              | . + {"static-build": "ON", "python-version": "3.10"}
+              | .["create-package"] = ($full and .["create-package"]))}
+          ' <<'JSON'
+          [
+            {"platform":"ubuntu","os":"ubuntu-22.04","openmp":"OFF","bla-vendor":"OpenBLAS","create-package":true,"architecture":"x64","pb-solvers":"ON"},
+            {"platform":"ubuntu-openmp","os":"ubuntu-22.04","openmp":"ON","bla-vendor":"OpenBLAS","create-package":false,"architecture":"x64","pb-solvers":"OFF"},
+            {"platform":"macOS","os":"macos-15-intel","openmp":"OFF","bla-vendor":"Apple","create-package":true,"architecture":"x64","pb-solvers":"ON","full-only":true},
+            {"platform":"macos-arm64","os":"macos-15","openmp":"OFF","bla-vendor":"Apple","create-package":true,"architecture":"arm64","pb-solvers":"ON","pygbe":"OFF"},
+            {"platform":"macos-openmp","os":"macos-15-intel","openmp":"ON","bla-vendor":"Apple","create-package":false,"architecture":"x64","pb-solvers":"OFF","pygbe":"OFF","full-only":true},
+            {"platform":"macos-arm64-openmp","os":"macos-15","openmp":"ON","bla-vendor":"Apple","create-package":false,"architecture":"arm64","pb-solvers":"OFF","pygbe":"OFF","full-only":true},
+            {"platform":"windows","os":"windows-2022","openmp":"OFF","bla-vendor":"OpenBLAS","create-package":true,"architecture":"x86","pb-solvers":"OFF","pygbe":"OFF"}
+          ]
+          JSON
+          )
+          printf 'matrix=%s\nfull=%s\n' "$matrix" "$full" >> "$GITHUB_OUTPUT"
 
   pb-solvers:
     name: Build and Test PBAM/PBSAM
@@ -104,79 +147,15 @@ jobs:
   build:
     name: Compile Code (${{ matrix.platform }}, ${{ matrix.openmp }}, ${{ matrix.static-build }}, ${{ matrix.python-version }})
 
+    needs: plan
+
     runs-on: ${{ matrix.os }}
 
     if: "!contains(github.event.head_commit.message, 'noci')"
 
     strategy:
       fail-fast: false
-      matrix:
-        platform: [ubuntu, macOS, windows]
-        openmp: [OFF]
-        static-build: [ON]
-        python-version: ["3.10"]
-        include:
-          - platform: ubuntu
-            os: ubuntu-22.04
-            bla-vendor: OpenBLAS
-            create-package: true
-            architecture: x64
-            pb-solvers: ON
-          - platform: ubuntu-openmp
-            os: ubuntu-22.04
-            openmp: ON
-            static-build: ON
-            python-version: "3.10"
-            bla-vendor: OpenBLAS
-            create-package: false
-            architecture: x64
-            pb-solvers: OFF
-          - platform: macos
-            os: macos-15-intel
-            bla-vendor: Apple
-            create-package: true
-            architecture: x64
-            pb-solvers: ON
-          - platform: macos-arm64
-            os: macos-15
-            openmp: OFF
-            static-build: ON
-            python-version: "3.10"
-            bla-vendor: Apple
-            create-package: true
-            architecture: arm64
-            pb-solvers: ON
-            # No static libpython is available on arm64 runners, and the
-            # framework fallback makes the binary depend on the runner Python.
-            pygbe: OFF
-          - platform: macos-openmp
-            os: macos-15-intel
-            openmp: ON
-            static-build: ON
-            python-version: "3.10"
-            bla-vendor: Apple
-            create-package: false
-            architecture: x64
-            pb-solvers: OFF
-            pygbe: OFF
-          - platform: macos-arm64-openmp
-            os: macos-15
-            openmp: ON
-            static-build: ON
-            python-version: "3.10"
-            bla-vendor: Apple
-            create-package: false
-            architecture: arm64
-            pb-solvers: OFF
-            pygbe: OFF
-          - platform: windows
-            os: windows-2022
-            bla-vendor: OpenBLAS
-            create-package: true
-            architecture: x86
-            pb-solvers: OFF
-            # PyGBe would make apbs.exe import an unbundled pythonXY.dll.
-            pygbe: OFF
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     env:
       BLA_VENDOR: ${{ matrix.bla-vendor }}
@@ -387,7 +366,9 @@ jobs:
   test:
     name: Test Usage
 
-    needs: build
+    needs: [plan, build]
+
+    if: needs.plan.outputs.full == 'true'
 
     runs-on: ${{ matrix.os }}
 
@@ -542,6 +523,34 @@ jobs:
           path: release-artifacts
           if-no-files-found: error
           retention-days: 5
+
+  ci:
+    name: Native CI
+    needs: [plan, pb-solvers, build, test, validate-release]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check required native results
+        env:
+          PLAN: ${{ needs.plan.result }}
+          PB_SOLVERS: ${{ needs.pb-solvers.result }}
+          BUILD: ${{ needs.build.result }}
+          FULL: ${{ needs.plan.outputs.full }}
+          TEST: ${{ needs.test.result }}
+          VALIDATE_RELEASE: ${{ needs.validate-release.result }}
+        run: |
+          if [[ "$PLAN" != success || "$PB_SOLVERS" != success || "$BUILD" != success ]]; then
+            echo "::error::Native CI did not pass (matrix selection: $PLAN, PB solvers: $PB_SOLVERS, build: $BUILD)."
+            exit 1
+          fi
+          if [[ "$FULL" != true && "$FULL" != false ]]; then
+            echo "::error::Matrix selection did not report whether full CI was required."
+            exit 1
+          fi
+          if [[ "$FULL" == true && ( "$TEST" != success || "$VALIDATE_RELEASE" != success ) ]]; then
+            echo "::error::Full CI did not pass (packaged examples: $TEST, release validation: $VALIDATE_RELEASE)."
+            exit 1
+          fi
 
   release:
     name: Publish Release Artifacts
