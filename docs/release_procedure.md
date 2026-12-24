@@ -11,14 +11,26 @@
 ## 2. Run a package dry run
 
 - Open the **Build APBS** workflow in GitHub Actions.
-- Select **Run workflow** on `main`.
+- Select **Run workflow** on `main` and leave `fast` unchecked.
 - Confirm that all compile, CTest, package, and packaged-example jobs pass for
   Ubuntu, macOS, and Windows.
 - Confirm that **Validate Release Inputs** succeeds.
 - Download the `release-candidate` artifact and inspect its release notes and
-  three ZIP packages.
+  four ZIP packages: Ubuntu, Intel macOS, Apple Silicon macOS, and Windows.
 
 Manual workflow runs never publish a GitHub release.
+
+### Fast native CI rollout
+
+The optional fast matrix runs Ubuntu with and without OpenMP, Apple Silicon macOS, and Windows, plus the dedicated PBAM/PBSAM job.
+It does not create release packages or run the packaged examples.
+Scheduled and tag builds always use the full matrix.
+
+To trial the fast matrix, manually dispatch **Build APBS** with `fast` checked.
+Before setting the repository Actions variable `APBS_FAST_CI` to `true`, verify the **Native CI** check on a pull request and make it required in place of the individual native build, packaged-example, and **Validate Release Inputs** checks.
+Leave unrelated required checks in place.
+Once enabled, the fast matrix is used for pull requests and pushes to `main`.
+To revert to full CI, unset `APBS_FAST_CI`; **Native CI** checks the package results too when the full matrix runs.
 
 ## 3. Publish the release
 
@@ -35,11 +47,11 @@ git push origin v3.5.0
 
 The tag starts the same three-platform build, test, package, and packaged-example
 jobs. After they pass, the workflow creates the GitHub release, converts the
-matching section of `docs/releases.rst` to Markdown, and attaches all three ZIP
+matching section of `docs/releases.rst` to Markdown, and attaches all four ZIP
 packages.
 
 ## 4. Verify publication
 
-- Confirm that the GitHub release notes and all three ZIP assets are present.
+- Confirm that the GitHub release notes and all four ZIP assets are present.
 - Download and inspect each published archive.
 - Update the APBS release history on `www.poissonboltzmann.org`.
