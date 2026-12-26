@@ -525,9 +525,9 @@ jobs:
           retention-days: 5
 
   ci:
-    name: Native CI
+    name: ${{ github.event_name == 'pull_request' && 'Native CI' || 'Native CI (manual trial)' }}
     needs: [plan, pb-solvers, build, test, validate-release]
-    if: ${{ always() && github.event_name == 'pull_request' }}
+    if: ${{ always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.fast)) }}
     runs-on: ubuntu-22.04
     steps:
       - name: Check required native results

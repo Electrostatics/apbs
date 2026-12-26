@@ -26,7 +26,9 @@ The optional fast matrix runs Ubuntu with and without OpenMP, Apple Silicon macO
 It does not create release packages or run the packaged examples.
 Scheduled and tag builds always use the full matrix.
 
-To trial the fast matrix, manually dispatch **Build APBS** with `fast` checked.
+To trial the fast matrix before merging, manually dispatch **Build APBS** on the rollout branch with `fast` checked.
+Confirm **Native CI (manual trial)** passes and packaging jobs are skipped.
+The trial is separate from the pull request checks and does not replace a full release dry run.
 Before setting the repository Actions variable `APBS_FAST_CI` to `true`, verify the **Native CI** check on a pull request and make it required in place of the individual native build, packaged-example, and **Validate Release Inputs** checks.
 Leave unrelated required checks in place.
 Once enabled, the fast matrix is used for pull requests and pushes to `main`.
