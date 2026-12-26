@@ -73,7 +73,7 @@ jobs:
             {"platform":"ubuntu","os":"ubuntu-22.04","openmp":"OFF","bla-vendor":"OpenBLAS","create-package":true,"architecture":"x64","pb-solvers":"ON"},
             {"platform":"ubuntu-openmp","os":"ubuntu-22.04","openmp":"ON","bla-vendor":"OpenBLAS","create-package":false,"architecture":"x64","pb-solvers":"OFF"},
             {"platform":"macOS","os":"macos-15-intel","openmp":"OFF","bla-vendor":"Apple","create-package":true,"architecture":"x64","pb-solvers":"ON","full-only":true},
-            {"platform":"macos-arm64","os":"macos-15","openmp":"OFF","bla-vendor":"Apple","create-package":true,"architecture":"arm64","pb-solvers":"ON","pygbe":"OFF"},
+            {"platform":"macos-arm64","os":"macos-15","openmp":"OFF","bla-vendor":"Apple","create-package":true,"architecture":"arm64","pb-solvers":"ON","pygbe":"OFF","full-only":true},
             {"platform":"macos-openmp","os":"macos-15-intel","openmp":"ON","bla-vendor":"Apple","create-package":false,"architecture":"x64","pb-solvers":"OFF","pygbe":"OFF","full-only":true},
             {"platform":"macos-arm64-openmp","os":"macos-15","openmp":"ON","bla-vendor":"Apple","create-package":false,"architecture":"arm64","pb-solvers":"OFF","pygbe":"OFF","full-only":true},
             {"platform":"windows","os":"windows-2022","openmp":"OFF","bla-vendor":"OpenBLAS","create-package":true,"architecture":"x86","pb-solvers":"OFF","pygbe":"OFF"}
@@ -145,7 +145,7 @@ jobs:
           ctest -C ${RELEASE_TYPE} -R "^(pbam|pbsam)_test$" --no-tests=error --output-on-failure
 
   build:
-    name: Compile Code (${{ matrix.platform }}, ${{ matrix.openmp }}, ${{ matrix.static-build }}, ${{ matrix.python-version }})
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.fast && 'Trial - ' || '' }}Compile Code (${{ matrix.platform }}, ${{ matrix.openmp }}, ${{ matrix.static-build }}, ${{ matrix.python-version }})
 
     needs: plan
 
@@ -202,7 +202,7 @@ jobs:
 
       - name: Mac Prereqs
         if: startsWith(matrix.os, 'macos')  # Mac only
-        run: |
+        run: &mac-prereqs |
           brew install \
             bison \
             flex \
@@ -276,7 +276,7 @@ jobs:
         if: startsWith(matrix.os, 'macos')  # Mac only
         env:
           INSTALL_DIR: "./"
-        run: |
+        run: &mac-build |
           if [ "${ENABLE_OPENMP}" = "ON" ]; then
             export CMAKE_PREFIX_PATH="$(brew --prefix libomp)${CMAKE_PREFIX_PATH:+;$CMAKE_PREFIX_PATH}"
           fi
@@ -362,6 +362,46 @@ jobs:
 #        if: ${{ ! success() }}
 #        uses: mxschmitt/action-tmate@v3
 
+
+  macos-advisory:
+    name: Apple Silicon (advisory)
+    needs: plan
+    if: needs.plan.outputs.full == 'false' && !contains(github.event.head_commit.message, 'noci')
+    runs-on: macos-15
+    continue-on-error: true
+    env:
+      BLA_VENDOR: Apple
+      APBS_STATIC_BUILD: "ON"
+      ENABLE_OPENMP: "OFF"
+      ENABLE_PBAM: "ON"
+      ENABLE_PBSAM: "ON"
+      ENABLE_PYGBE: "OFF"
+      PYTHON_VERSION: "3.10"
+      INSTALL_DIR: "./"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          architecture: arm64
+
+      - name: Mac Prereqs
+        run: *mac-prereqs
+
+      - name: Configure and Build for Mac
+        run: *mac-build
+
+      - name: Run tests
+        run: |
+          cd build
+          export PATH="$(pwd)/bin:$PATH"
+          ctest -C "$RELEASE_TYPE" -VV --output-on-failure
+        shell: bash
 
   test:
     name: Test Usage
