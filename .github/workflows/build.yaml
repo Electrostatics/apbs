@@ -57,7 +57,7 @@ jobs:
       - name: Select platforms
         id: matrix
         env:
-          FAST_CI: ${{ (github.event_name == 'workflow_dispatch' && inputs.fast) || (vars.APBS_FAST_CI == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
+          FAST_CI: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.fast) }}
         run: |
           full=true
           if [[ "$FAST_CI" == true ]]; then
