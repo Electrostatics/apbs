@@ -5,12 +5,14 @@ message(STATUS "******* TESTING ADDED *****************")
 #set (Python3_FIND_ABI "OFF" "ANY" "ANY")
 find_package(Python3 ${PYTHON_VERSION} EXACT REQUIRED COMPONENTS Interpreter)
 
-set(APBS_BINARY "apbs")
-if(CMAKE_HOST_WIN32)
-  set(APBS_BINARY "apbs.exe")
-endif()
-
 set(TESTS_CFG_FILE ${CMAKE_SOURCE_DIR}/tests/test_cases.cfg)
+
+# Some native solvers write a fixed io.mc filename in the working directory.
+function(add_isolated_native_test name)
+    set(work_dir "${CMAKE_CURRENT_BINARY_DIR}/work/${name}")
+    file(MAKE_DIRECTORY "${work_dir}")
+    add_test(NAME "${name}" COMMAND $<TARGET_FILE:${name}> WORKING_DIRECTORY "${work_dir}")
+endfunction()
 
 add_test(NAME atom_potentials_test
     COMMAND ${Python3_EXECUTABLE}
@@ -35,8 +37,10 @@ if(EXISTS ${TESTS_CFG_FILE})
             if (DEFINED "${OPTION_NAME}" AND NOT ${OPTION_NAME})
                 message(STATUS "******* SKIPPING TEST CASE ${_shortname}, ${_line}")
             else()
-                message(STATUS "TEST  ${_line}_test  WORKING_DIRECTORY  ${CMAKE_SOURCE_DIR}/tests  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/apbs_tester.py -e ${APBS_BINARY} -t ${_line}")
-                add_test(NAME        "${_line}_test" WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/tests" COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/apbs_tester.py -e ${APBS_BINARY} -t ${_line})
+                add_test(NAME "${_line}_test" WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/apbs_tester.py"
+                        -e $<TARGET_FILE:apbs> -t "${_line}"
+                        -l "${CMAKE_CURRENT_BINARY_DIR}/${_line}_test.log")
             endif()
         endif()
     endforeach()
@@ -56,7 +60,7 @@ target_link_libraries(vacc_surf_test
 if(APPLE)
     target_link_libraries(vacc_surf_test "-framework CoreFoundation")
 endif()
-add_test(NAME vacc_surf_test COMMAND $<TARGET_FILE:vacc_surf_test>)
+add_isolated_native_test(vacc_surf_test)
 set_tests_properties(vacc_surf_test PROPERTIES TIMEOUT 60 LABELS unit)
 
 add_executable(pmg_trilin_test pmg_trilin_test.c)
@@ -71,7 +75,7 @@ target_link_libraries(pmg_trilin_test
 if(APPLE)
     target_link_libraries(pmg_trilin_test "-framework CoreFoundation")
 endif()
-add_test(NAME pmg_trilin_test COMMAND $<TARGET_FILE:pmg_trilin_test>)
+add_isolated_native_test(pmg_trilin_test)
 set_tests_properties(pmg_trilin_test PROPERTIES TIMEOUT 60 LABELS unit)
 
 add_executable(pmg_opprol_test pmg_opprol_test.c)
@@ -86,7 +90,7 @@ target_link_libraries(pmg_opprol_test
 if(APPLE)
     target_link_libraries(pmg_opprol_test "-framework CoreFoundation")
 endif()
-add_test(NAME pmg_opprol_test COMMAND $<TARGET_FILE:pmg_opprol_test>)
+add_isolated_native_test(pmg_opprol_test)
 set_tests_properties(pmg_opprol_test PROPERTIES TIMEOUT 60 LABELS unit)
 
 add_executable(vpbe_reuse_test vpbe_reuse_test.c)
@@ -101,7 +105,7 @@ target_link_libraries(vpbe_reuse_test
 if(APPLE)
     target_link_libraries(vpbe_reuse_test "-framework CoreFoundation")
 endif()
-add_test(NAME vpbe_reuse_test COMMAND $<TARGET_FILE:vpbe_reuse_test>)
+add_isolated_native_test(vpbe_reuse_test)
 set_tests_properties(vpbe_reuse_test PROPERTIES TIMEOUT 60 LABELS unit)
 
 add_executable(vpmg_fill_test vpmg_fill_test.c)
@@ -116,7 +120,7 @@ target_link_libraries(vpmg_fill_test
 if(APPLE)
     target_link_libraries(vpmg_fill_test "-framework CoreFoundation")
 endif()
-add_test(NAME vpmg_fill_test COMMAND $<TARGET_FILE:vpmg_fill_test>)
+add_isolated_native_test(vpmg_fill_test)
 set_tests_properties(vpmg_fill_test PROPERTIES TIMEOUT 60 LABELS unit)
 
 add_executable(vgrid_dx_test vgrid_dx_test.c)
@@ -131,7 +135,7 @@ target_link_libraries(vgrid_dx_test
 if(APPLE)
     target_link_libraries(vgrid_dx_test "-framework CoreFoundation")
 endif()
-add_test(NAME vgrid_dx_test COMMAND $<TARGET_FILE:vgrid_dx_test>)
+add_isolated_native_test(vgrid_dx_test)
 set_tests_properties(vgrid_dx_test PROPERTIES TIMEOUT 60 LABELS unit)
 
 if(ENABLE_OPENMP)
@@ -147,7 +151,7 @@ if(ENABLE_OPENMP)
     if(APPLE)
         target_link_libraries(openmp_parity_test "-framework CoreFoundation")
     endif()
-    add_test(NAME openmp_parity_test COMMAND $<TARGET_FILE:openmp_parity_test>)
+    add_isolated_native_test(openmp_parity_test)
     set_tests_properties(openmp_parity_test PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77 LABELS unit)
 endif()
 
@@ -163,7 +167,7 @@ target_link_libraries(npbe_boltzmann_test
 if(APPLE)
     target_link_libraries(npbe_boltzmann_test "-framework CoreFoundation")
 endif()
-add_test(NAME npbe_boltzmann_test COMMAND $<TARGET_FILE:npbe_boltzmann_test>)
+add_isolated_native_test(npbe_boltzmann_test)
 set_tests_properties(npbe_boltzmann_test PROPERTIES TIMEOUT 60 LABELS unit)
 
 add_executable(mg_para_test mg_para_test.c)
@@ -178,7 +182,7 @@ target_link_libraries(mg_para_test
 if(APPLE)
     target_link_libraries(mg_para_test "-framework CoreFoundation")
 endif()
-add_test(NAME mg_para_test COMMAND $<TARGET_FILE:mg_para_test>)
+add_isolated_native_test(mg_para_test)
 set_tests_properties(mg_para_test PROPERTIES TIMEOUT 60 LABELS unit)
 
 add_executable(gsrb7_pipeline_test gsrb7_pipeline_test.c)
@@ -193,5 +197,5 @@ target_link_libraries(gsrb7_pipeline_test
 if(APPLE)
     target_link_libraries(gsrb7_pipeline_test "-framework CoreFoundation")
 endif()
-add_test(NAME gsrb7_pipeline_test COMMAND $<TARGET_FILE:gsrb7_pipeline_test>)
+add_isolated_native_test(gsrb7_pipeline_test)
 set_tests_properties(gsrb7_pipeline_test PROPERTIES TIMEOUT 60 LABELS unit)
