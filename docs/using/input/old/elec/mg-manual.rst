@@ -25,6 +25,7 @@ Several of these calculations can be strung together to perform focusing calcula
    chgm
    dime
    etol
+   mgprol
    gcent
    glen
    ../generic/grid

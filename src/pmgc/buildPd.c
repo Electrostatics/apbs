@@ -66,14 +66,14 @@ VPUBLIC void VbuildP(int *nxf, int *nyf, int *nzf,
     MAT2(pc, *nxc * *nyc * *nzc, 1);
     MAT2(ac, *nxf * *nyf * *nzf, 1);
 
-    if (*mgprol == 0) {
+    if (*mgprol == MGPROL_TRILINEAR) {
 
             VbuildP_trilin(nxf, nyf, nzf,
                     nxc, nyc, nzc,
                     RAT2(pc, 1, 1),
                     xf, yf, zf);
 
-    } else if (*mgprol == 1) {
+    } else if (*mgprol == MGPROL_OPERATOR) {
 
         numdia = VAT(ipc, 11);
 
@@ -90,6 +90,9 @@ VPUBLIC void VbuildP(int *nxf, int *nyf, int *nzf,
         } else {
             Vnm_print(2,"BUILDP: invalid stencil type given: %d\n", numdia);
         }
+    } else {
+        // Unreachable through the ELEC parser
+        VABORT_MSG1("BUILDP: invalid prolongation operator mgprol=%d\n", *mgprol);
     }
 }
 

@@ -83,6 +83,7 @@ GOOD_IONS = [
         ]
     },
 ]
+GOOD_PROLONGATION_OPERATORS = ["trilinear", "operator", "TriLinear"]
 GOOD_SURFACE_METHODS = [
     "molecular surface",
     "smoothed molecular surface",
@@ -233,6 +234,56 @@ def test_ions(test_variable):
         input_dict["ions"] = {"species": None}
         obj = FiniteDifference(dict_=input_dict)
         obj.validate()
+
+
+@pytest.mark.parametrize("test_variable", GOOD_PROLONGATION_OPERATORS)
+def test_prolongation_operators(test_variable):
+    """Test multigrid prolongation operator values (case-insensitive)."""
+    input_dict = GOOD_TEMPLATE
+    input_dict["boundary condition"] = GOOD_BOUNDARY_CONDITIONS[0]
+    input_dict["calculation type"] = list(GOOD_CALCULATION_TYPES)[0]
+    input_dict["calculation parameters"] = GOOD_CALCULATION_TYPES[
+        input_dict["calculation type"]
+    ]
+    input_dict["charge discretization"] = GOOD_CHARGE_DISCRETIZATIONS[0]
+    input_dict["equation"] = GOOD_EQUATIONS[0]
+    input_dict["ions"] = GOOD_IONS[0]
+    input_dict["prolongation operator"] = test_variable
+    input_dict["surface method"] = GOOD_SURFACE_METHODS[0]
+    input_dict["use maps"] = GOOD_USEMAP_INPUTS[0]
+    _LOGGER.debug(json.dumps(input_dict, indent=2))
+    obj = FiniteDifference(dict_=input_dict)
+    assert obj.prolongation_operator == test_variable.lower()
+    dict_ = obj.to_dict()
+    obj = FiniteDifference(dict_=dict_)
+    obj.validate()
+
+    with pytest.raises(ValueError):
+        input_dict["prolongation operator"] = "foo"
+        obj = FiniteDifference(dict_=input_dict)
+        obj.validate()
+
+
+def test_prolongation_operator_default():
+    """The prolongation operator defaults to trilinear when not given."""
+    input_dict = GOOD_TEMPLATE
+    input_dict.pop("prolongation operator", None)
+    input_dict["boundary condition"] = GOOD_BOUNDARY_CONDITIONS[0]
+    input_dict["calculation type"] = list(GOOD_CALCULATION_TYPES)[0]
+    input_dict["calculation parameters"] = GOOD_CALCULATION_TYPES[
+        input_dict["calculation type"]
+    ]
+    input_dict["charge discretization"] = GOOD_CHARGE_DISCRETIZATIONS[0]
+    input_dict["equation"] = GOOD_EQUATIONS[0]
+    input_dict["ions"] = GOOD_IONS[0]
+    input_dict["surface method"] = GOOD_SURFACE_METHODS[0]
+    input_dict["use maps"] = GOOD_USEMAP_INPUTS[0]
+    obj = FiniteDifference(dict_=input_dict)
+    assert obj.prolongation_operator == "trilinear"
+    dict_ = obj.to_dict()
+    assert dict_["prolongation operator"] == "trilinear"
+    obj = FiniteDifference(dict_=dict_)
+    obj.validate()
 
 
 @pytest.mark.parametrize("test_variable", GOOD_SURFACE_METHODS)

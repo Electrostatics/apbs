@@ -130,6 +130,8 @@ struct sMGparm {
     int setnlev;  /**< Flag, @see nlev */
     double etol;  /**< User-defined error tolerance */
     int setetol;  /**< Flag, @see etol */
+    int mgprol;  /**< Multigrid prolongation operator (@see eMgprol) */
+    int setmgprol;  /**< Flag, @see mgprol */
     double grid[3];  /**< Grid spacings */
     int setgrid;  /**< Flag, @see grid */
     double glen[3];  /**< Grid side lengths. */

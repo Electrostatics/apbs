@@ -892,6 +892,8 @@ class FiniteDifference(InputFile):
     * ``ions``:  information about mobile ion species; see :func:`ions`
     * ``molecule``:  alias to molecule for calculation; see :func:`molecule`
     * ``no-op``:  determine whether the solver should be run; see :func:`noop`
+    * ``prolongation operator``:  multigrid prolongation operator used by the
+      solver; see :func:`prolongation_operator`
     * ``solute dielectric``:  see :func:`solute_dielectric`
     * ``solvent dielectric``:  see :func:`solvent_dielectric`
     * ``solvent radius``:  see :func:`solvent_radius`
@@ -919,6 +921,7 @@ class FiniteDifference(InputFile):
         self._ions = None
         self._molecule = None
         self._noop = False
+        self._prolongation_operator = "trilinear"
         self._solute_dielectric = None
         self._solvent_dielectric = None
         self._solvent_radius = None
@@ -958,6 +961,7 @@ class FiniteDifference(InputFile):
         self.ions = MobileIons(dict_=input_["ions"])
         self.molecule = input_["molecule"]
         self.noop = input_["no-op"]
+        self.prolongation_operator = input_.get("prolongation operator", "trilinear")
         self.solute_dielectric = input_["solute dielectric"]
         self.solvent_dielectric = input_["solvent dielectric"]
         self.solvent_radius = input_["solvent radius"]
@@ -983,6 +987,7 @@ class FiniteDifference(InputFile):
             "ions": self.ions.to_dict(),
             "molecule": self.molecule,
             "no-op": self.noop,
+            "prolongation operator": self.prolongation_operator,
             "solute dielectric": self.solute_dielectric,
             "solvent dielectric": self.solvent_dielectric,
             "solvent radius": self.solvent_radius,
@@ -1082,6 +1087,40 @@ class FiniteDifference(InputFile):
             raise TypeError(
                 f"Value {value} (type {type(value)}) is not a Boolean."
             )
+
+    @property
+    def prolongation_operator(self) -> str:
+        """The prolongation (coarse-to-fine interpolation) operator used by
+        the multigrid solver.
+
+        The following operators are supported:
+
+        * ``trilinear``:  Trilinear interpolation with fixed geometric weights.
+          This is the default and reproduces results from earlier APBS versions
+          exactly.
+
+        * ``operator``:  Operator-based prolongation.  The interpolation
+          weights are derived from the discretized operator, so coarse-grid
+          corrections respect the jump in dielectric coefficient at the
+          molecular surface.  This typically reduces the number of multigrid
+          iterations on large grids.
+
+        Values are case-insensitive.  The default value of this property is
+        ``trilinear``.
+
+        :raises TypeError:  if not set to string
+        :raises ValueError:  if not one of the allowed values above
+        """
+        return self._prolongation_operator
+
+    @prolongation_operator.setter
+    def prolongation_operator(self, value):
+        if not check.is_string(value):
+            raise TypeError(f"{value} (type {type(value)}) is not a string.")
+        value = value.lower()
+        if value not in ["trilinear", "operator"]:
+            raise ValueError(f"{value} is not an allowed value.")
+        self._prolongation_operator = value
 
     @property
     def write_maps(self) -> list:

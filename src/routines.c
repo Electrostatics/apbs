@@ -1306,6 +1306,8 @@ VPUBLIC void printMGPARM(MGparm *mgparm, double realCenter[3])
     Vnm_tprint(1, "  Grid center: (%4.3f, %4.3f, %4.3f)\n",
                realCenter[0], realCenter[1], realCenter[2]);
     Vnm_tprint(1, "  Multigrid levels: %d\n", mgparm->nlev);
+    Vnm_tprint(1, "  Multigrid prolongation: %s\n",
+               (mgparm->mgprol == MGPROL_TRILINEAR) ? "trilinear" : "operator");
 }
 
 /**
@@ -2271,6 +2273,8 @@ VPUBLIC int writedataFlat(
         fprintf(file, "    mol %d\n", pbeparm->molid);
         fprintf(file, "    dime %d %d %d\n", mgparm->dime[0], mgparm->dime[1],
                 mgparm->dime[2]);
+        fprintf(file, "    mgprol %s\n",
+                (mgparm->mgprol == MGPROL_TRILINEAR) ? "trilinear" : "operator");
 
         switch (pbeparm->pbetype)
         {
