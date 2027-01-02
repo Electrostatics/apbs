@@ -425,40 +425,89 @@ PyObject *getEnergies(Vpmg *pmg, Valist *alist){
 }
 
 PyObject *getForces(AtomForce **atomForce, Valist *alist){
-    int i, j;
-    PyObject *dict;
-    PyObject *qfvalues, *qf, *qfholder;
-    PyObject *ibvalues, *ib, *ibholder;
-    PyObject *dbvalues, *db, *dbholder;
-    PyObject *npvalues, *np, *npholder;
+    int i, j, natoms;
+    PyObject *dict = NULL;
+    PyObject *qfvalues = NULL, *dbvalues = NULL, *ibvalues = NULL;
+    PyObject *qfitem = NULL, *dbitem = NULL, *ibitem = NULL;
+    PyObject *val = NULL;
+
+    natoms = Valist_getNumberAtoms(alist);
+    if (natoms < 0) {
+        PyErr_SetString(PyExc_ValueError, "atom count must be non-negative");
+        return NULL;
+    }
+    if (natoms > 0 && (atomForce == NULL || atomForce[0] == NULL)) {
+        PyErr_SetString(PyExc_ValueError, "atomForce must not be NULL");
+        return NULL;
+    }
 
     dict = PyDict_New();
-    qfvalues = PyList_New(Valist_getNumberAtoms(alist));
-    dbvalues = PyList_New(Valist_getNumberAtoms(alist));
-    ibvalues = PyList_New(Valist_getNumberAtoms(alist));
-
-    qfholder = PyList_New(3);
-    dbholder = PyList_New(3);
-    ibholder = PyList_New(3);
-
-    qf = PyUnicode_FromString("qf");
-    db = PyUnicode_FromString("db");
-    ib = PyUnicode_FromString("ib");
-
-    for (i=0;i<Valist_getNumberAtoms(alist);i++){
-        for (j=0;j<3;j++){
-           PyList_SetItem(qfholder, j, PyFloat_FromDouble(atomForce[0][i].qfForce[j]));
-           PyList_SetItem(dbholder, j, PyFloat_FromDouble(atomForce[0][i].dbForce[j]));
-           PyList_SetItem(ibholder, j, PyFloat_FromDouble(atomForce[0][i].ibForce[j]));
-        }
-        PyList_SetItem(qfvalues, i,  PyList_GetSlice(qfholder, 0, 3));
-        PyList_SetItem(dbvalues, i,  PyList_GetSlice(dbholder, 0, 3));
-        PyList_SetItem(ibvalues, i,  PyList_GetSlice(ibholder, 0, 3));
+    qfvalues = PyList_New(natoms);
+    dbvalues = PyList_New(natoms);
+    ibvalues = PyList_New(natoms);
+    if (dict == NULL || qfvalues == NULL || dbvalues == NULL || ibvalues == NULL) {
+        goto error;
     }
-    PyDict_SetItem(dict, qf, qfvalues);
-    PyDict_SetItem(dict, db, dbvalues);
-    PyDict_SetItem(dict, ib, ibvalues);
+
+    for (i = 0; i < natoms; i++) {
+        qfitem = PyList_New(3);
+        dbitem = PyList_New(3);
+        ibitem = PyList_New(3);
+        if (qfitem == NULL || dbitem == NULL || ibitem == NULL) {
+            goto error;
+        }
+        for (j = 0; j < 3; j++) {
+            val = PyFloat_FromDouble(atomForce[0][i].qfForce[j]);
+            if (val == NULL || PyList_SetItem(qfitem, j, val) < 0) {
+                goto error;
+            }
+            val = PyFloat_FromDouble(atomForce[0][i].dbForce[j]);
+            if (val == NULL || PyList_SetItem(dbitem, j, val) < 0) {
+                goto error;
+            }
+            val = PyFloat_FromDouble(atomForce[0][i].ibForce[j]);
+            if (val == NULL || PyList_SetItem(ibitem, j, val) < 0) {
+                goto error;
+            }
+        }
+        /* PyList_SetItem steals item references on both success and failure. */
+        if (PyList_SetItem(qfvalues, i, qfitem) < 0) {
+            qfitem = NULL;
+            goto error;
+        }
+        qfitem = NULL;
+        if (PyList_SetItem(dbvalues, i, dbitem) < 0) {
+            dbitem = NULL;
+            goto error;
+        }
+        dbitem = NULL;
+        if (PyList_SetItem(ibvalues, i, ibitem) < 0) {
+            ibitem = NULL;
+            goto error;
+        }
+        ibitem = NULL;
+    }
+
+    if (PyDict_SetItemString(dict, "qf", qfvalues) < 0 ||
+        PyDict_SetItemString(dict, "db", dbvalues) < 0 ||
+        PyDict_SetItemString(dict, "ib", ibvalues) < 0) {
+        goto error;
+    }
+
+    Py_DECREF(qfvalues);
+    Py_DECREF(dbvalues);
+    Py_DECREF(ibvalues);
     return dict;
+
+error:
+    Py_XDECREF(qfitem);
+    Py_XDECREF(dbitem);
+    Py_XDECREF(ibitem);
+    Py_XDECREF(qfvalues);
+    Py_XDECREF(dbvalues);
+    Py_XDECREF(ibvalues);
+    Py_XDECREF(dict);
+    return NULL;
 }
 %}
 
